@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sleep Log</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background: #0f172a;
+      color: #e5e7eb;
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 10px;
+    }
+    .card {
+      background: #020617;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+      max-width: 420px;
+      margin: 0 auto 20px;
+    }
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 0.9rem;
+      color: #cbd5f5;
+    }
+    input {
+      width: 100%;
+      padding: 12px;
+      font-size: 1.1rem;
+      border-radius: 10px;
+      border: none;
+      margin-bottom: 12px;
+    }
+    button {
+      width: 100%;
+      padding: 12px;
+      font-size: 1.1rem;
+      border-radius: 12px;
+      border: none;
+      background: #6366f1;
+      color: white;
+      cursor: pointer;
+    }
+    button:active {
+      transform: scale(0.98);
+    }
+    canvas {
+      margin-top: 20px;
+    }
+    .footer {
+      text-align: center;
+      font-size: 0.8rem;
+      color: #94a3b8;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <h1>😴 Sleep Log</h1>
+
+  <div class="card">
+    <label for="hours">Hours slept today</label>
+    <input type="number" id="hours" min="0" max="24" step="0.1" placeholder="e.g. 7.5" />
+    <button onclick="saveSleep()">Save Today</button>
+  </div>
+
+  <div class="card">
+    <canvas id="chart" height="200"></canvas>
+  </div>
+
+  <div class="footer">Data is stored only on this device</div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    const STORAGE_KEY = "sleepLog";
+
+    function getToday() {
+      return new Date().toISOString().split("T")[0];
+    }
+
+    function loadData() {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+    }
+
+    function saveSleep() {
+      const hours = parseFloat(document.getElementById("hours").value);
+      if (isNaN(hours)) return alert("Enter hours slept");
+
+      const data = loadData();
+      data[getToday()] = hours;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      document.getElementById("hours").value = "";
+      renderChart();
+    }
+
+    function renderChart() {
+      const data = loadData();
+      const dates = Object.keys(data).sort();
+      const hours = dates.map(d => data[d]);
+
+      if (window.sleepChart) window.sleepChart.destroy();
+
+      const ctx = document.getElementById("chart").getContext("2d");
+      window.sleepChart = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: dates,
+          datasets: [{
+            label: "Hours Slept",
+            data: hours,
+            fill: false,
+            tension: 0.3
+          }]
+        },
+        options: {
+          scales: {
+            y: { min: 0, max: 12 }
+          }
+        }
+      });
+    }
+
+    renderChart();
+  </script>
+</body>
+</html>
